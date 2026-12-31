@@ -563,7 +563,7 @@ select.field{appearance:auto}
 
 <script>
 /* ================= constants ================= */
-const APP_VERSION='v121';
+const APP_VERSION='v122';
 // Snapshot of the shared Wass Bill Splitter trip tally (the live tally stays in the splitter on claude.ai)
 const SPLITTER_URL='https://claude.ai/artifact/L9vj1BBATMKv7FidgMpGc1';
 const TRIP_SNAPSHOT={taken:'4 Nov, 04:15',meals:[
@@ -3529,6 +3529,8 @@ async function drawRoute(el,o,pins){
     const grp=[];s.forEach(x=>{const i=o.stops.indexOf(x),gq=grp.find(q=>km(q.x,x)<0.04);if(gq)gq.ix.push(i);else grp.push({x,ix:[i]})});
     grp.forEach(({x,ix})=>{const pin=new g.Pin({background:ix.every(i=>done.includes(i))?'#9aa3ad':'#1f7a6c',borderColor:'#fff',glyphColor:'#fff',glyph:ix.map(i=>i+1).join('·'),scale:ix.length>1?1.35:1.2});
       const mk=new g.Marker({map,position:{lat:x.lat,lng:x.lng},title:ix.map(i=>o.stops[i].name).join(' / '),content:pin.element||pin,zIndex:150});el._omks.push(mk);b.extend({lat:x.lat,lng:x.lng})});
+    // where we're staying: a plain home marker for reference, not a stop, so it never changes the route
+    const hs=stayFor();if(hs&&hs.lat!=null&&!s.some(x=>km(x,hs)<0.04)&&s.some(x=>km(x,hs)<8)){el._omks.push(new g.Marker({map,position:{lat:hs.lat,lng:hs.lng},title:hs.name||'Our apartment',content:homePinEl({name:hs.name||'Our apartment'}),zIndex:140}));b.extend({lat:hs.lat,lng:hs.lng})}
     const rt=goodRoute(o), path=rt?rt.pts.map(([lat,lng])=>({lat,lng})):s.map(x=>({lat:x.lat,lng:x.lng}));
     if(window.google.maps.Polyline&&s.length>1) el._line=new window.google.maps.Polyline({map,path,strokeColor:'#1f7a6c',strokeOpacity:.85,strokeWeight:rt?5:3,...(rt?{}:{strokeOpacity:.5})});
     if(rt) path.forEach(pt=>b.extend(pt));
