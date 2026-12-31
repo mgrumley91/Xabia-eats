@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="favicon-64.png?v=1">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* iPhone/iPad in the browser: without a manifest the Home Screen icon opens the current address, so it can carry the trip link (see welcome screen) */
+if((/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&!navigator.standalone)document.querySelector('link[rel=manifest]').remove()</script>
 <meta name="referrer" content="no-referrer-when-downgrade">
 <title>Xàbia Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -404,6 +406,10 @@ details.more>summary .small{flex:1;text-align:right;font-family:var(--body,inher
 .sec span{color:var(--muted);font-size:13px}
 .nearh{display:flex;align-items:center;gap:10px;flex:1;min-height:44px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.nearh i{font-style:normal;font-size:16px;color:var(--muted);transition:transform .2s}.nearh[aria-expanded=true] i{transform:rotate(180deg)}
 .verline{display:block;width:100%;min-height:44px;margin:0 0 -14px;background:none;border:0;font:inherit;font-size:14px;color:var(--muted);text-align:center;cursor:pointer}.verline b{color:var(--accent);font-weight:600}
+.wel{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))}
+.wel>div{max-width:440px;margin:0 auto}.wel h1{font-size:30px;line-height:1.15;margin:6px 0 8px}.wel .lead{margin:0 0 18px}.wel .stp{color:var(--muted);font-size:13px;font-weight:600}
+.wel .who{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;min-height:64px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px;margin-top:10px;font:inherit;color:var(--ink);cursor:pointer}.wel .who b{font-size:18px}.wel .who .small{margin:0}
+.wel ol{list-style:none;margin:0}.wel li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.45}.wel li:last-child{border:0}.wel li i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-style:normal;font-weight:700;font-size:14px;display:grid;place-items:center}
 .secbtn{width:100%;background:none;border:0;padding:6px 0;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer;align-items:center;margin-top:18px;margin-bottom:6px}
 .secbtn i{display:inline-block;font-style:normal;font-size:16px;margin-left:10px;transition:transform .2s;transform:rotate(180deg)}.secbtn[aria-expanded=false] i{transform:none}
 
@@ -551,7 +557,7 @@ select.field{appearance:auto}
 .tab.mid i{width:54px;height:54px;margin-top:-24px;border-radius:16px;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(212,98,46,.38);border:4px solid var(--card)}
 .tab.mid.on i{background:var(--accent)}
 .badge{position:absolute;top:-30px;right:calc(50% - 32px);background:var(--ink);color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 6px;font-style:normal;border:2px solid var(--card)}
-.toast{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:70;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .sync{font-size:12px;color:var(--muted);text-align:center;padding-left:18px;padding-right:18px;overflow-wrap:anywhere;user-select:text}
 .sync:not(:empty){padding-top:8px}
@@ -567,7 +573,7 @@ select.field{appearance:auto}
 
 <script>
 /* ================= constants ================= */
-const APP_VERSION='v127';
+const APP_VERSION='v128';
 // Snapshot of the shared Wass Bill Splitter trip tally (the live tally stays in the splitter on claude.ai)
 const SPLITTER_URL='https://claude.ai/artifact/L9vj1BBATMKv7FidgMpGc1';
 const TRIP_SNAPSHOT={taken:'4 Nov, 04:15',meals:[
@@ -1073,8 +1079,8 @@ function screenToday(){
     ${wxBarHtml()}
     ${!data.key&&!SB()?`<div class="note"><b>Joining a friend’s trip?</b> Open the trip link they sent you, or paste it here. It brings in the map, places and bills, no setup needed.
       <form class="frow" onsubmit="event.preventDefault();pasteTrip(this.t.value)"><input class="field" name="t" id="homeTrip" placeholder="Paste trip link" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn">Join</button></form>
-      <p class="small" style="margin-top:8px">Your friend gets it in ⚙ → Sync &amp; sharing → Send trip link. Starting your own trip instead? <button class="link" onclick="push('settings')">Add a Google key</button></p></div>`:''}
-    ${state.keyStatus==='bad'?`<div class="note warn"><b>Google didn’t accept the key</b>, so hours can’t update. <button class="link" onclick="push('settings')">Check the key →</button></div>`:''}
+      <p class="small" style="margin-top:8px">Whoever invited you can send it again from Settings → Invite someone. Starting your own trip instead? <button class="link" onclick="openSet('adv')">Add a Google key</button></p></div>`:''}
+    ${state.keyStatus==='bad'?`<div class="note warn"><b>Google didn’t accept the key</b>, so hours can’t update. <button class="link" onclick="openSet('adv')">Check the key →</button></div>`:''}
     ${hol?`<div class="note warn"><b>${esc(hol.name)}</b> is a public holiday. Places marked ✓ have holiday hours confirmed by Google. For the rest, call ahead.</div>`:''}
     ${(()=>{const a=rateAsk();if(!a)return'';return `<div class="pcard rateask"><p class="small" style="margin:0">You went ${visitDay(a.v.at)}</p><h3 style="font-size:19px;margin-top:2px">How was ${esc(a.p.name)}?</h3>
       ${rateHtml(a.p.id,-1)}<p class="small" style="margin-top:4px">5 outstanding · 4 superb, will go again · 3 good for the area · 2 nothing special · 1 only if no other option · 0 don’t go back</p>
@@ -1237,7 +1243,7 @@ function screenAdd(relinkId){
    ${data.key?`<form class="search searchform" onsubmit="event.preventDefault();smartAdd(this.q.value,'${rp?rp.id:''}')" style="cursor:text">${rp?I.search:I.plus}<input name="q" id="addQ" placeholder="${rp?'Name of the place':'Paste a Maps link or type a name'}" value="${esc(rp?rp.name:(state.lastQ||''))}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" style="padding:7px 14px">${rp?'Search':'Add'}</button></form>
      ${rp?'':`<button class="btn ghost block" onclick="pasteAndAdd()">Paste from clipboard</button>
      <p class="small" style="margin-top:8px">In Google Maps: open the business → <b>Share</b> → <b>Copy</b>, then come back and paste.</p>`}`
-    :`<div class="note">Add your Google key in Settings first.<br><button class="link" onclick="push('settings')">Open Settings →</button></div>`}
+    :`<div class="note">Add your Google key in Settings first.<br><button class="link" onclick="openSet('adv')">Open Settings →</button></div>`}
    ${state.addMsg?`<div class="note ${state.addMsgWarn?'warn':''}" style="margin-top:12px">${state.addMsg}</div>`:''}
    ${state.addBusy?`<div class="list" style="margin-top:16px"><div class="empty">${esc(state.addBusy===true?'Searching…':state.addBusy)}</div></div>`:res?`${sec(rp?'Results':'Which one?',`${res.length}`)}<div class="list">${res.length?res.map((r,i)=>{const exists=data.places.find(p=>p.gid===r.gid);
      return `<div class="row result" onclick="${exists&&!rp?`openDetail('${exists.id}')`:`pickResult(${i},'${rp?rp.id:''}')`}">
@@ -1489,7 +1495,7 @@ function screenMap(){
   ${(state.mapGroup||'all')==='homes'?riskChipsHtml():''}
   <div id="gmap"><div class="empty" style="padding-top:160px">Loading map…</div></div>
     <div class="legend"><span class="s-open"><span class="dotc">Open</span></span><span class="s-soon"><span class="dotc">Opens later</span></span><span class="s-closed"><span class="dotc">Closed</span></span></div>`
-   :`<div class="note">Add your Google key in Settings to see your places on a live map.<br><button class="link" onclick="push('settings')">Open Settings →</button></div>`}
+   :`<div class="note">Add your Google key in Settings to see your places on a live map.<br><button class="link" onclick="openSet('adv')">Open Settings →</button></div>`}
   ${spotsSection()}
   <a class="btn ghost block" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('restaurants Xàbia')}" target="_blank" rel="noopener">Open Xàbia in Google Maps</a></div>`;
 }
@@ -1870,7 +1876,7 @@ function claudeSheet(kind,keep){const sh=document.getElementById('poi')||(()=>{c
     <textarea class="field" id="csQ" rows="3" placeholder="e.g. Where’s good for paella near here? or Plan us a bike ride with lunch by the sea" oninput="state.csQ=this.value">${esc(state.csQ||'')}</textarea>
     ${apiMode()?ccButtonsHtml():`<a class="btn block" style="text-decoration:none;text-align:center;margin-top:12px" href="#" target="_blank" rel="noopener" onclick="return claudeGo('claude',this)">Ask in Claude</a>
       <a class="btn ghost block" style="text-decoration:none;text-align:center;margin-top:8px" href="#" target="_blank" rel="noopener" onclick="return claudeGo('web',this)">Use the browser instead</a>
-      <p class="small flush" style="margin:8px 0 0">Opens a new chat${claudeProj()?' in your Claude project':''} with your question filled in, so you just tap send. It’s copied too, in case the box is empty.${claudeProj()?'':` <button class="link" style="padding:0;font-size:12px" onclick="document.getElementById('poi').hidden=true;openClaude()">Add your project link</button> to open it there.`}${state.mcpOK?'':` Needs the Xàbia trip connector (<button class="link" style="padding:0;font-size:12px" onclick="document.getElementById('poi').hidden=true;push('settings');setTimeout(()=>document.getElementById('mcpCard')?.scrollIntoView({block:'center'}),120)">set it up</button>).`}</p>
+      <p class="small flush" style="margin:8px 0 0">Opens a new chat${claudeProj()?' in your Claude project':''} with your question filled in, so you just tap send. It’s copied too, in case the box is empty.${claudeProj()?'':` <button class="link" style="padding:0;font-size:12px" onclick="document.getElementById('poi').hidden=true;openClaude()">Add your project link</button> to open it there.`}${state.mcpOK?'':` Needs the Xàbia trip connector (<button class="link" style="padding:0;font-size:12px" onclick="document.getElementById('poi').hidden=true;openSet('claude','mcpCard')">set it up</button>).`}</p>
 `}</div>`;
   if(apiMode()){const t=document.getElementById('ccLog');if(t)t.scrollTop=1e6}
   if(kind==='ask'&&!keep)setTimeout(()=>document.getElementById('csQ')?.focus(),60)}
@@ -2319,6 +2325,7 @@ const tripQ=()=>`trip=eq.${encodeURIComponent(SB().trip)}`;
 const sbUpsert=rows=>sbFetch('splitter?on_conflict=trip,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows)});
 const sbDelete=id=>sbFetch(`splitter?${tripQ()}&id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
 const sbAll=()=>sbFetch(`splitter?${tripQ()}&kind=neq.photo&select=id,kind,data,updated_at`);
+const sbSig=async()=>SB().trip+(await sbFetch(`splitter?${tripQ()}&kind=neq.photo&select=id,updated_at&order=id`)).map(r=>r.id+r.updated_at).join();
 const sbPhoto=id=>sbFetch(`splitter?${tripQ()}&id=eq.${encodeURIComponent('photo_'+id)}&select=data`);
 const SYNC_CV=57; // the server only accepts saves from this version on
 const sbRow=(id,kind,d)=>({trip:SB().trip,id,kind,data:d,cv:SYNC_CV,updated_at:new Date().toISOString()});
@@ -2379,7 +2386,7 @@ async function pushApp(){
   if(remote&&remote.d){d=mergeApp(d,remote.d);APP_KEYS.forEach(k=>{if(d[k]!==undefined&&!(k==='key'&&!d[k]))data[k]=d[k]});if(d.closed===undefined)d.closed=data.closed=false}
   if(!d.key) delete d.key;
   const upd=Math.max(Date.now(),(remote&&remote.updated||0)+1);
-  await sbUpsert([sbRow('app','app',{updated:upd,d})]); appDirty=false;
+  await sbUpsert([sbRow('app','app',{updated:upd,d})]); appDirty=false; state.takeRemote=false;
   data.appUpdated=upd; save({remote:true}); saveBase(d);
 }
 function applyApp(remote){
@@ -2406,12 +2413,16 @@ async function pullBills(){
   if(!SB()||pulling) return; pulling=true;
   try{
     if(B.dirtyBill||B.dirtyMeals||B.deleted.length){setB('saving');await pushAll()}
-    if(appDirty) await pushApp();
+    if(appDirty&&!state.takeRemote) await pushApp();   // just joined: read the trip first, never push over it
     if(B.dirtyCl.size) await flushClaims();
+    // Nothing new since the last full download: skip it (a few hundred bytes instead of the whole trip)
+    const sig=await sbSig();
+    if(sig===state.sig&&!(B.photoPending&&B.photoPending.length)){setB('live');pulling=false;return}
+    const busy=typing();
     const rows=await sbAll();
     const ar=rows.find(r=>r.id==='app');
     if(!ar) await pushApp();
-    else if(!appDirty&&!typing()&&(ar.data.updated||0)>(data.appUpdated||0)) applyApp(ar.data);
+    else if(state.takeRemote||(!appDirty&&!typing()&&(ar.data.updated||0)>(data.appUpdated||0))){if(state.takeRemote){appDirty=false;clearTimeout(appT)}applyApp(ar.data)}
     else if((data.appUpdated||0)>(ar.data.updated||0)){if(!data.key&&ar.data.d&&ar.data.d.key){data.key=ar.data.d.key;save({remote:true});state.keyStatus='loading';gmaps().then(()=>{renderSoft();syncAll()}).catch(()=>{})}await pushApp()}
     if(!rows.some(r=>r.kind!=='app')&&!B.seeded){B.seeded=true;setB('saving');await pushAll();setB('live');pulling=false;return}
     B.seeded=true;
@@ -2429,10 +2440,12 @@ async function pullBills(){
     if(JSON.stringify(cl)!==JSON.stringify(CL())){B.claims=cl;changed=true}
     nudgePick();
     if(B.photoPending&&B.photoPending.length){for(const id of B.photoPending.splice(0)){const src=localStorage.getItem('xe.ph.'+id);if(src)await sbUpsert([sbRow('photo_'+id,'photo',{src})]).catch(()=>B.photoPending.push(id))}}
+    state.sig=busy||typing()||appDirty||B.dirtyBill||B.dirtyMeals?'':sig;
     localBills(); setB('live'); checkTrips(); srvKeyCheck();
     if(changed){billsRefresh();renderTabs()}
   }catch(e){setB(navigator.onLine?'error':'offline',e.message);if(/closed/i.test(e.message)){state.tripChecked=false;checkTrips()}}
   pulling=false;
+  if(lsGet('xe.welcome','')==='who')renderWelcome();
 }
 let billT;
 function saveBill(){B.bill.updated=Date.now();B.dirtyBill=true;localBills();clearTimeout(billT);if(!SB())return;billT=setTimeout(async()=>{try{setB('saving');await sbUpsert([sbRow('bill','bill',B.bill)]);B.dirtyBill=false;setB('live')}catch(e){setB(navigator.onLine?'error':'offline',e.message)}},500)}
@@ -2474,6 +2487,7 @@ function owesTxt(f,t,P){const a=pn(f,P),b=pn(t,P);return `${a==='Us'?'We':a} ${a
 function paidTxt(f,t,P){const a=pn(f,P),b=pn(t,P);return `${a==='Us'?'We':a} paid ${b==='Us'?'us':b}`}
 const ME=()=>{try{return localStorage.getItem('xe.me')}catch(_){return null}};
 function setMe(id){try{localStorage.setItem('xe.me',id)}catch(_){}}
+
 const gm=()=>B.bill.mode?B.bill.mode==='group':PT().length>2;
 const pickFor=()=>{const P=PT(),id=B.pickFor||ME();return P.some(p=>p.id===id)?id:null};
 function CL(){const u=B.bill.uid,o={};if(!u)return o;for(const [p,c] of Object.entries(B.claims||{}))if(c&&c.bill===u)o[p]=c;return o}
@@ -2783,7 +2797,7 @@ function renderGroupItems(){
     saveClaim(me); renderGroupItems(); renderBillTotals();
   });
   document.querySelectorAll('#gPick .chip').forEach(b=>b.onclick=()=>{
-    const id=b.dataset.p; if(!ME()){setMe(id);toast(`This phone is ${pn(id)}’s. Change it in Settings → Sync & sharing.`)}
+    const id=b.dataset.p; if(!ME()){setMe(id);toast(`This phone is ${pn(id)}’s. Change it in Settings.`)}
     B.pickFor=id===ME()?null:id; renderGroupItems(); renderBillTotals(); renderTabs();
   });
   const pr=document.getElementById('gProg'); if(!pr) return;
@@ -3213,14 +3227,14 @@ function screenBillSetup(){
   return `${subbar('Sharing','pop()')}
   <div class="pad">
   ${SB()?'':`${sec('Already set up somewhere else?')}
-   <form class="pcard" onsubmit="event.preventDefault();pasteTrip(this.t.value)"><p style="font-size:14px">If the app is already connected on another screen or phone, copy its <b>trip link</b> there (Settings → Sync &amp; sharing) and paste it here.</p>
+   <form class="pcard" onsubmit="event.preventDefault();pasteTrip(this.t.value)"><p style="font-size:14px">If the app is already connected on another screen or phone, copy its <b>trip link</b> there (Settings → Advanced → Sharing options) and paste it here.</p>
    <div class="frow"><input class="field" name="t" id="tripIn" placeholder="Paste trip link" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn">Connect</button></div></form>
    ${sec('Or connect with your Supabase details')}<p class="small" style="margin-top:-4px">If you’ve used sync before, this finds your trip and brings everything back, including your Google key.</p>`}
   ${SB()?`${sec('You’re sharing')}
     <div class="pcard"><p style="font-size:14px">Places, plans, homes and bills sync for everyone on the trip. Send the trip link to add another phone.</p>
       <label class="srow" style="padding-top:12px"><span>Include our Google Maps key<br><span class="small">So the map and opening hours work on their phone. It only works inside this app. Bill reading works for everyone without it.</span></span><input type="checkbox" id="invKey" ${state.invKey!==false?'checked':''} onchange="state.invKey=this.checked"></label>
       <button class="btn block" onclick="shareInvite()">Send trip link</button>
-      <button class="btn ghost block" onclick="copyText(inviteLink(),'Trip link copied. Paste it in Settings → Sync & sharing on the other screen.')">Copy trip link</button>
+      <button class="btn ghost block" onclick="copyText(inviteLink(),'Trip link copied. Paste it on the other screen.')">Copy trip link</button>
 
       <button class="btn danger block" onclick="leaveTrip()">${state.confirmDel==='LEAVE'?'Tap again to stop sharing on this phone':'Stop sharing on this phone'}</button></div>`
   :`<p class="lead" style="margin-top:8px">One-off setup on your phone, about 10 minutes. ${esc(n.b)} then joins with a link and needs no account.</p>
@@ -3280,18 +3294,51 @@ async function startSharing(f){
   if(B.status==='live'){state.sbU=state.sbK=undefined;if(!existing)await pushApp().catch(()=>{});toast(existing?'Reconnected. Your trip is back.':'Sync is on');state.stack=[];state.tab='today';render();if(data.key&&!gPromise)gmaps().then(()=>{renderSoft();syncAll()}).catch(()=>{})}
   else{toast('Couldn’t connect: '+B.err);data.sb={url,key,trip:''};save();render(true)}
 }
-function inviteLink(toBills){
-  const n=NM(),j={u:data.sb.url,k:data.sb.key,t:data.sb.trip,n:{...n}};if(toBills)j.b=1;
+function inviteLink(toBills,me){
+  const n=NM(),j={u:data.sb.url,k:data.sb.key,t:data.sb.trip,n:{...n}};if(toBills)j.b=1;if(me)j.m=me;
   if(state.invKey!==false&&data.key) j.g=data.key;
   if(state.invKey!==false&&data.gemKey&&!SB()) j.gk=data.gemKey;
   const b64=btoa(unescape(encodeURIComponent(JSON.stringify(j)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return location.origin+location.pathname+'#join='+b64;
 }
+const INVITE='Join our Xàbia trip 🌴 Open the link, tap your name, then add it to your Home Screen. No account needed.';
 async function shareInvite(){
-  const link=inviteLink(),text=`Join our Xàbia trip: ${link}`;
-  if(navigator.share){try{await navigator.share({title:'Xàbia Guide',text:'Join our Xàbia trip',url:link});return}catch(e){if(e.name==='AbortError')return}}
-  copyText(text,'Invite link copied. Paste it to '+NM().b+'.');
+  const link=inviteLink();
+  if(navigator.share){try{await navigator.share({title:'Xàbia Guide',text:INVITE,url:link});return}catch(e){if(e.name==='AbortError')return}}
+  copyText(INVITE+'\n'+link,'Invite copied. Paste it into WhatsApp.');
 }
+/* --- welcome: shown once on a phone that joins from a link. Who are you → add to Home Screen → done --- */
+const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isPhone=()=>isIOS||/Android/.test(navigator.userAgent);
+let addPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();addPrompt=e;renderWelcome()});
+const setWel=s=>{if(s)lsSet('xe.welcome',s);else try{localStorage.removeItem('xe.welcome')}catch(e){}};
+// iPhone only: put the trip (and who this is) in the address while the Home Screen steps show, so the icon opens already joined.
+// A Home Screen app keeps its own storage, so without this it would open empty.
+function iconLink(on){if(!isIOS||isApp()||!SB())return;history.replaceState(null,'',on?inviteLink(false,ME()):location.pathname+location.search)}
+function welMe(id){setMe(id);if(isApp()||!isPhone())return welDone();setWel('home');renderWelcome();document.getElementById('wel')?.scrollTo(0,0);render(true)}
+function welAdd(f){const v=String(f.n.value||'').trim();if(!v){toast('Type your name first');return}
+  const P=PT().map(x=>({...x})),id=uid();P.push({id,name:v,heads:1,people:[{name:v}]});storeParties(P);welMe(id)}
+function welDone(){iconLink(false);setWel('');renderWelcome();state.stack=[];state.tab='today';render();toast('You’re in. Everything stays in sync')}
+function addHome(){setWel('home');renderWelcome()}
+function renderWelcome(){const s=lsGet('xe.welcome',''),old=document.getElementById('wel');
+  if(!s||!SB()){old&&old.remove();return}
+  if(old&&old.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  const d=old||document.createElement('div');d.id='wel';d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-label','Welcome');if(!old)document.body.append(d);
+  if(s==='home'){iconLink(true);
+    const step=(n,x)=>`<li><i>${n}</i><span>${x}</span></li>`;
+    d.innerHTML=`<div><h1>Add it to your Home Screen</h1><p class="lead">Then it opens like any other app.</p>
+      ${addPrompt?`<button class="btn block" onclick="addPrompt.prompt();addPrompt.userChoice.then(c=>{addPrompt=null;if(c.outcome==='accepted')welDone();else renderWelcome()})">Add to Home Screen</button>`
+      :`<ol class="pcard">${isIOS?step(1,'Tap <b>Share</b>, the square with an arrow. If you can’t see it, tap <b>⋯</b> first.')+step(2,'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.')+step(3,'From now on, open <b>Xàbia Guide</b> from its icon. It should open with the trip already there.')
+        :step(1,'Tap your browser’s menu, <b>⋮</b>.')+step(2,'Tap <b>Add to Home screen</b> or <b>Install app</b>.')+step(3,'From now on, open <b>Xàbia Guide</b> from its icon.')}</ol>`}
+      <button class="btn ghost block" onclick="welDone()">Carry on in the browser</button>
+      ${isIOS?`<p class="small flush" style="margin-top:14px">If the icon ever opens without the trip, <button class="link" style="padding:0;font-size:inherit" onclick="copyText(inviteLink(),'Trip link copied')">copy the trip link</button> here and paste it there.</p>`:''}</div>`;return}
+  const live=B.status==='live',bad=B.status==='error'||B.status==='offline';
+  d.innerHTML=`<div><h1>You’ve joined the trip</h1>${live?`<p class="lead">${esc(tripDates()||'Xàbia')}. Who are you?</p>
+      ${PT().map(p=>{const n=peopleOf(p).map(x=>x.name).join(', ');return `<button class="who" onclick="welMe('${p.id}')"><span><b>${esc(p.name)}</b>${n&&n!==p.name?`<br><span class="small">${esc(n)}</span>`:''}</span><span aria-hidden="true">›</span></button>`}).join('')}
+      <form style="margin-top:22px" onsubmit="event.preventDefault();welAdd(this)"><label class="lab" for="welN">Not on the list?</label><div class="frow"><input class="field" id="welN" name="n" placeholder="Your name or family" autocomplete="off"><button class="btn">Add me</button></div></form>`
+    :bad?`<p class="lead">The trip hasn’t loaded. ${B.status==='offline'?'You seem to be offline.':'Something went wrong connecting.'}</p><button class="btn block" onclick="pullBills().then(renderWelcome)">Try again</button><button class="btn ghost block" onclick="setWel('');renderWelcome()">Close</button>`
+    :'<p class="lead">Getting your trip…</p>'}</div>`}
 function leaveTrip(){if(state.confirmDel!=='LEAVE'){state.confirmDel='LEAVE';render(true);return}state.confirmDel=null;data.sb=null;save();setB('local');toast('Stopped sharing on this phone');render(true)}
 function collectParties(){
   return PT().map((p,i)=>{const v=k=>{const el=document.getElementById(k+i);return el?el.value:null};
@@ -3313,13 +3360,13 @@ function stashLocal(){state.mergeLocal={spots:(data.spots||[]).slice(),places:(d
 function joinTrip(j){
   stashLocal();
   data.sb={url:j.u,key:j.k,trip:j.t};if(j.n)data.splitNames=j.n;if(j.g&&!data.key){data.key=j.g;state.keyStatus='loading'}
-  data.appUpdated=0;state.takeRemote=true;save({remote:true});state.joined=true;B.seeded=true;B.bill=blankBill();B.meals=[];localBills();
+  data.appUpdated=0;state.takeRemote=true;save({remote:true});state.joined=true;state.sig='';setWel(ME()?'':'who');B.seeded=true;B.bill=blankBill();B.meals=[];localBills();
 }
 async function pasteTrip(text){
   const m=String(text||'').match(/#join=([\w-]+)/);
   if(!m){if(/^XE1\./.test(String(text).trim()))return pasteTransfer(text);toast('Paste the whole trip link (it contains #join=)');return}
   try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));if(!(j.u&&j.k&&j.t))throw 0;
-    joinTrip(j);toast('Connecting to your trip…');await pullBills();
+    joinTrip(j);renderWelcome();toast('Connecting to your trip…');await pullBills();
     toast(B.status==='live'?'Connected. Everything is in sync.':'Couldn’t connect: '+B.err);state.stack=[];state.tab='today';render();
     if(data.key&&!gPromise) gmaps().then(()=>{renderSoft();syncAll()}).catch(()=>{});
   }catch(e){toast('That trip link didn’t work. Copy it again.')}
@@ -3330,14 +3377,17 @@ function joinFromLink(){
   const m=location.hash.match(/#join=([\w-]+)/); if(!m) return;
   try{
     const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
+    // The Home Screen icon opens this link every time: act on it once, then leave the phone's own trip alone
+    if(isApp()&&j.m){if(lsGet('xe.iconJoin','')===j.t){history.replaceState(null,'',location.pathname+location.search);return}lsSet('xe.iconJoin',j.t);if(!ME())setMe(j.m)}
     if(j.u&&j.k&&j.t){if(!(data.sb&&data.sb.trip===j.t&&data.sb.url===j.u))joinTrip(j);else{if(j.g&&!data.key)data.key=j.g;save()}state.tab=j.b?'bills':'today';if(j.b)state.billStep=2}
   }catch(e){}
   history.replaceState(null,'',location.pathname+location.search);
+  if(SB()&&!ME())setWel('who');
   return true;
 }
 joinFromLink();
 // a link tapped while the app is already open
-window.addEventListener('hashchange',()=>{if(/#(join=|bills)/.test(location.hash)&&joinFromLink()!==undefined){state.stack=[];render();if(SB())pullBills()}});
+window.addEventListener('hashchange',()=>{if(/#(join=|bills)/.test(location.hash)&&joinFromLink()!==undefined){state.stack=[];render();renderWelcome();if(SB())pullBills()}});
 
 /* ---------- PREFS ---------- */
 // Eat & Do: which tiles show on Home, and what we're hunting for in each (e.g. almond croissants at bakeries)
@@ -3380,8 +3430,8 @@ function rmPref(ci,i){data.prefs[PREF_CATS[ci]].splice(i,1);save();render(true)}
 /* ---------- SETTINGS ---------- */
 // Claude's picks: the Claude trip chat saves a row (id 'suggest') with a few places; Home shows them on the map to confirm
 try{B.suggest=JSON.parse(localStorage.getItem('xe.suggest')||'null')}catch(e){B.suggest=null}
-const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}};
-const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function claudePicks(){
   const s=B.suggest; if(!s||!Array.isArray(s.items)||!s.items.length) return null;
   if(Date.now()-(+s.at||0)>(s.days?14*864e5:s.mode?3*864e5:18*36e5)||lsGet('xe.sugDone',0)>=+s.at) return null;
@@ -3646,7 +3696,7 @@ async function saveGemKey(v){v=String(v||'').replace(/\s/g,'');
   catch(e){toast('Couldn’t reach Google to check it. Saved anyway')}
   data.gemKey=v;save();toast('Key works. Snap a bill to try it');render(true)}
 function openClaude(){
-  if(!claudeProj()){state.stack=['settings'];render();setTimeout(()=>{const el=document.getElementById('claudeUrl');if(el){el.scrollIntoView({block:'center'});el.focus()}},80);toast('Paste the link to your Claude trip project once');return}
+  if(!claudeProj()){state.stack=[];openSet('claude','claudeUrl');toast('Paste the link to your Claude trip project once');return}
   window.open(data.claudeUrl,'_blank','noopener');
 }
 function saveClaude(v){v=String(v||'').trim();const m=v.match(/https:\/\/claude\.ai\/\S*/);
@@ -3680,7 +3730,7 @@ const tripDates=()=>{const {from,to}=data.trip||{};if(!from||!to)return '';const
 function tripSummary(){return [tripDates()||'Add your dates',PT().map(p=>p.name).join(', '),nPeople()+' people'].filter(Boolean).join(' · ')}
 // Trip page: each section folds away behind a header that shows a one-line summary
 function fold(k,title,sum,body){const op=(state.tripOpen||{})[k];
-  return `<button class="foldsec ${op?'on':''}" onclick="(state.tripOpen=state.tripOpen||{})['${k}']=!${op?'true':'false'};render(true)"><span><b>${title}</b><br><span class="small">${sum}</span></span><span class="chev">${op?'▴':'▾'}</span></button>${op?`<div class="foldbody">${body}</div>`:''}`}
+  return `<button id="set-${k}" class="foldsec ${op?'on':''}" onclick="(state.tripOpen=state.tripOpen||{})['${k}']=!${op?'true':'false'};render(true)"><span><b>${title}</b><br><span class="small">${sum}</span></span><span class="chev">${op?'▴':'▾'}</span></button>${op?`<div class="foldbody">${body}</div>`:''}`}
 function screenTrip(){
   const {from,to}=data.trip, P=PT(), me=ME(), r=FXR();
   const hol=[...data.holidays].sort((a,b)=>a.date.localeCompare(b.date)).filter(h=>dayDiff(madridNow().date,h.date)>=-1);
@@ -3807,29 +3857,35 @@ function screenPast(id){const t=(data.pastTrips||[]).find(x=>x.id===id);if(!t)re
 function closeTrip(){if(!state.confirmClose){state.confirmClose=true;render(true);setTimeout(()=>{state.confirmClose=false},6000);return}
   state.confirmClose=false;data.closed=Date.now();save();toast('Trip closed. Google and Claude are off');render(true)}
 function reopenTrip(){data.closed=false; /* false, not deleted: other phones ignore a missing value and would close it again */save();gPromise=null;toast('Trip reopened');render(true)}
+// Open Settings with one of its folded sections (claude / adv) open, and scroll to something in it
+function openSet(k,id){(state.tripOpen=state.tripOpen||{})[k]=true;push('settings');setTimeout(()=>{const el=document.getElementById(id||'set-'+k);if(el){el.scrollIntoView({block:'center'});if(el.tagName==='INPUT')el.focus()}},80)}
 function screenSettings(){
   const kTxt={ok:['ok','Connected'],bad:['bad','Not accepted'],loading:['none','Checking…'],none:['none','Not set']}[state.keyStatus]||['none',''];
   const {from,to}=data.trip, P=PT();
   const hol=[...data.holidays].sort((a,b)=>a.date.localeCompare(b.date)).filter(h=>dayDiff(madridNow().date,h.date)>=-1);
-  const others=P.filter(p=>p.id!=='us').map(p=>p.name).join(' & ')||NM().b;
   const billOK=SB()?state.srvKey:!!data.gemKey;
+  // Guests get the short page. Keys, backups and closing the trip only show on the Cochranes' phones, or with no trip joined yet
+  const adv=ME()==='us'||!SB();
   return `${subbar('Settings','pop()')}
   <div class="pad">
   <button class="verline" onclick="checkUpdate(true)">Version ${APP_VERSION.slice(1)} · <b>Check for update</b></button>
   ${sec('Trip')}
   <div class="pcard" style="cursor:pointer" onclick="push('trip')"><div class="srow" style="padding:0"><span><b>${esc(tripDates()||'Xàbia')}</b><br><span class="small flush">${esc(PT().map(p=>p.name).join(', '))} · ${nPeople()} people${(data.diet||[]).length?' · '+esc(data.diet.join(', ')):''}</span></span><span class="small">Edit ›</span></div>
     <p class="small flush" style="margin-top:8px">Dates, who’s coming and where they stay, dietary needs, bank details and the exchange rate.</p></div>
+  ${SB()?`<button class="btn block" style="margin-top:18px" onclick="shareInvite()">Invite someone</button>
+  <p class="small flush" style="margin:8px 0 0;text-align:center">Anyone with the link can see and change the whole trip, including bills.</p>`
+  :`<button class="btn block" style="margin-top:18px" onclick="push('billsetup')">Join or share a trip</button>`}
+  ${SB()?`${sec('This phone')}
+  <div class="pcard"><span class="lab" style="margin:0 0 8px">Whose phone is it?</span>
+    <div class="chips wrap">${P.map(p=>`<button class="chip ${ME()===p.id?'on':''}" onclick="setMe('${p.id}');render(true)">${esc(p.name)}</button>`).join('')}</div>
+    ${isPhone()&&!isApp()?'<button class="btn ghost block" style="margin-top:12px" onclick="addHome()">Add to Home Screen</button>':''}
+    ${adv?'':`<button class="link" style="margin-top:10px" onclick="leaveTrip()">${state.confirmDel==='LEAVE'?'Tap again to leave the trip on this phone':'Leave this trip'}</button>`}</div>`:''}
   ${ME()==='us'?`${sec('House hunting')}
   <div class="pcard"><div class="srow" style="padding:0"><label for="hhT">Show homes we’re looking at<br><span class="small flush">Swaps Trips for Homes in Saved and adds Homes to the map. This phone only.</span></label><input type="checkbox" id="hhT" ${data.houseHunt===true?'checked':''} onchange="data.houseHunt=this.checked;save();render(true)"></div></div>`:''}
-  ${sec('Sharing')}
-  <div class="pcard">
-    <div class="srow" style="padding-top:0"><span>${SB()?`Everything syncs with ${esc(others)}`:'Only on this phone'}</span><span class="ks ${SB()?'ok':'none'}">${SB()?'On':'Off'}</span></div>
-    ${SB()?`<button class="btn block" onclick="shareInvite()">Send trip link</button>`:''}
-    ${SB()?'':`<button class="btn ghost block" onclick="push('billsetup')">Connect or set up sharing</button>`}
-  </div>
-  ${sec('Claude')}
-  <div class="seg2" style="margin:0 0 10px"><button class="${data.claudeMode!=='api'?'on':''}" onclick="data.claudeMode='app';save();render(true)">Everyone’s own Claude</button><button class="${data.claudeMode==='api'?'on':''}" onclick="${SB()?"data.claudeMode='api';save();render(true)":"toast('Turn on sharing first')"}">Built in (API)</button></div>
-  ${data.claudeMode==='api'?claudeApiHtml():`<p class="small" style="margin:0 0 8px">Ask Claude opens each person’s own Claude with the question filled in. Free on your Claude plans.</p>
+  ${pastTripsHtml()}
+  ${sec('Extras')}
+  ${fold('claude','Ask Claude','Optional. Use your own Claude with the trip',`
+  ${data.claudeMode==='api'?(adv?claudeApiHtml():'<p class="small flush">Tap ✦ Ask Claude on Home. Answers come back in the app, with nothing to set up.</p>'):`<p class="small" style="margin:0 0 8px">Ask Claude opens each person’s own Claude with the question filled in. Free on your Claude plans.</p>
   ${mcpCardHtml()}
   <form class="pcard" onsubmit="event.preventDefault();saveClaude(this.c.value)">
     <p style="font-size:14px;margin:0">Your Xàbia chat in Claude can read the trip, put picks on the map, plan routes and add Instagram accounts. Its link is only saved on this phone.</p>
@@ -3837,6 +3893,12 @@ function screenSettings(){
     ${data.places.some(p=>!p.ig&&!p.disc)?(data.claudeUrl?`<a class="btn ghost block" href="${esc(data.claudeUrl)}" target="_blank" rel="noopener" onclick="askClaudeIg(true)" style="text-decoration:none;text-align:center">Ask Claude for missing Instagrams (${data.places.filter(p=>!p.ig&&!p.disc).length})</a>`:''):''}
   </form>
 `}
+  `)}
+  ${adv?fold('adv','Advanced','Google, keys, backups, new trip, closing the trip',`
+  ${SB()?`${sec('Sharing')}<button class="btn ghost block" style="margin-top:0" onclick="push('billsetup')">Sharing options</button>
+  ${sec('How Ask Claude works, for everyone')}
+  <div class="seg2" style="margin:0 0 10px"><button class="${data.claudeMode!=='api'?'on':''}" onclick="data.claudeMode='app';save();render(true)">Everyone’s own Claude</button><button class="${data.claudeMode==='api'?'on':''}" onclick="${SB()?"data.claudeMode='api';save();render(true)":"toast('Turn on sharing first')"}">Built in (API)</button></div>
+  `:''}
   ${sec('Google')}
   <div class="pcard">
     <div class="srow" style="padding-top:0"><span>Maps &amp; opening hours</span><span class="ks ${kTxt[0]}">${kTxt[1]}</span></div>
@@ -3853,7 +3915,6 @@ function screenSettings(){
         <p class="small" style="margin-top:6px">${SB()?'Kept on the server for the whole trip; phones and trip links never see it.':'Saved on this phone.'} Each bill costs well under a cent.</p></form>
     </details>
   </div>
-  ${pastTripsHtml()}
   ${newTripHtml()}
   ${closeTripHtml()}
   ${sec('More')}
@@ -3874,6 +3935,7 @@ function screenSettings(){
       <button class="btn danger block" onclick="resetAll()">${state.confirmDel==='ALL'?'Tap again to erase everything':'Start over with the starter list'}</button>
     </details>
   </div>
+  `):''}
   <p class="small" style="margin-top:14px">Xàbia Guide ${APP_VERSION}. Starter list from Guía Repsol 2026, javea.com and Nothing Familiar’s Jávea guide; Michelin badges from the 2026 guide. Hours, photos and ratings from Google Maps.</p>
   </div>`;
 }
@@ -3990,7 +4052,7 @@ async function checkUpdate(tell){ // tell: say so when there's nothing new (Sett
 }
 setTimeout(()=>checkUpdate(),1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
-render();
+render();renderWelcome();
 if(data.key) gmaps().then(()=>{renderSoft();syncAll()}).catch(()=>{});
 setInterval(()=>{if(!state.when&&!state.stack.length&&state.tab==='today'){const t=document.getElementById('tm');if(t)t.textContent=fmt(madridNow().min);renderList()}},60000);
 

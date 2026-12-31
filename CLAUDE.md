@@ -77,7 +77,7 @@ Work out what we want:
 ## The Xàbia trip connector (everyone's own Claude)
 
 Each person can add the trip as a custom connector in their own Claude (Settings → Connectors → Add custom connector;
-the app gives the link under Settings → Claude). It's the `trip-mcp` edge function, with tools `get_trip`,
+the app gives the link under Settings → Ask Claude). It's the `trip-mcp` edge function, with tools `get_trip`,
 `get_weather`, `get_spending`, `save_picks` and `save_plan` (one day with `items`, or several with `days`: `[{label?, title, summary?, mode?, items}]`). The private code in the link is in `secrets` (name `mcp`).
 If you have the connector, use its tools rather than SQL. Ask Claude in the app opens claude.ai/new with the
 question filled in and asks Claude to use the connector.
@@ -87,9 +87,17 @@ question filled in and asks Claude to use the connector.
 `hideCats` (tile keys hidden on Home), `catNames` (our own tile names) and `extraDo` (extra Do tiles: `{k, label, tag, q}`)
 live in the app row. A place shows under an extra Do tile when its `tags` include that tile's `tag`.
 
+## Sharing and the welcome screen
+
+Settings → **Invite someone** sends the trip link (`#join=…`). A phone that joins sees a welcome screen: who are you, then
+Add to Home Screen. On iPhone a Home Screen app has its own storage, so the page drops its manifest and puts the trip link in
+the address while those steps show; the icon then joins by itself the first time (`xe.iconJoin`). Guests get a short Settings
+page; **Advanced** (keys, backups, new trip, closing) only shows when the phone is set to the Cochranes (`us`).
+Phones check `updated_at` first and only download the trip when a row changed, so always set `updated_at` when writing.
+
 ## Built-in Claude and closing the trip
 
-- Settings → Claude has two modes. **Claude app** (`claudeMode` unset or `app`) opens this kind of chat. **Built in**
+- Settings → Advanced has two modes for Ask Claude. **Claude app** (`claudeMode` unset or `app`) opens this kind of chat. **Built in**
   (`claudeMode: 'api'`) sends questions to the `claude` edge function, which calls the Anthropic API with the trip as
   context, logs cost in `ai_usage` (kind `claude`), and writes plans and picks to the `suggest` row itself (`by: 'claude-api'`).
 - `closed` in the app row (a timestamp) means the trip is closed: the app makes no Google calls, and the `gemini` and
