@@ -567,7 +567,7 @@ select.field{appearance:auto}
 
 <script>
 /* ================= constants ================= */
-const APP_VERSION='v126';
+const APP_VERSION='v127';
 // Snapshot of the shared Wass Bill Splitter trip tally (the live tally stays in the splitter on claude.ai)
 const SPLITTER_URL='https://claude.ai/artifact/L9vj1BBATMKv7FidgMpGc1';
 const TRIP_SNAPSHOT={taken:'4 Nov, 04:15',meals:[
@@ -823,7 +823,7 @@ function whyHtml(p){const w=p.why,busy=state.whyBusy===p.id;
   return `<div class="pcard whyc"><div class="srow" style="padding-top:0"><b>Why ★ ${p.rating.toFixed(1)}?</b><button class="mini" onclick="state.whyOpen=null;render(true)" aria-label="Close">×</button></div>
     ${busy?'<p class="small">Reading the reviews… this takes about 20 seconds.</p>':w?lines.map(l=>{const m=l.match(/^\**(Loved|Complaints|Recent trend|Verdict)\**:\s*(.*)$/i);return m?`<p class="whyl"><span>${esc(m[1])}</span>${esc(m[2].replace(/\*\*/g,''))}</p>`:`<p class="whyl">${esc(l.replace(/\*\*/g,''))}</p>`}).join('')
       +`<p class="small" style="margin-top:8px">${w.by==='claude'?'Summed up by Claude':`Summed up by Google’s Gemini from ${w.n?w.n+' Google reviews and ':''}a web search`}, ${new Date(w.at).toLocaleDateString('en-GB',{timeZone:TZ,day:'numeric',month:'short'})}. <button class="link" style="font-size:12px" onclick="whyRating('${p.id}',true)">Refresh</button></p>`:'<p class="small">Couldn’t read the reviews just now.</p>'}
-    ${data.claudeUrl?`<a class="btn ghost block" style="text-decoration:none;text-align:center;margin-top:8px" href="${esc(data.claudeUrl)}" target="_blank" rel="noopener" data-q="${esc(ask)}" onclick="igCopy(this);toast('Question copied. Paste it in Claude')">✦ Ask Claude for more</a>`:''}</div>`}
+    ${data.claudeUrl?`<a class="btn ghost block" style="text-decoration:none;text-align:center;margin-top:8px" href="${esc(data.claudeUrl)}" target="_blank" rel="noopener" data-q="${esc(ask)}" onclick="return sendClaude(this.dataset.q)">✦ Ask Claude for more</a>`:''}</div>`}
 async function gDetails(gid){
   const g=await gmaps(), pl=new g.Place({id:gid});
   try{await pl.fetchFields({fields:DETAIL_FIELDS})}catch(e){await pl.fetchFields({fields:CORE_FIELDS})}
@@ -1850,7 +1850,7 @@ const PLAN_ASK=(v,from)=>(v==='today'?`Help me plan today in Xàbia using the pl
   +' Put your plan in the app as a draft trip (see “Draft trips” in the repo’s CLAUDE.md) so I can review it under Your plan on Home. When I ask for changes, update the same draft. Don’t save it as a trip: I’ll save it in the app when I’m happy.';
 // Before opening Claude, ask where to start from and pass that location on (copied with the request)
 function stayFor(){const P=PT().find(p=>p.id===ME());return (P&&P.stay&&data.spots.find(x=>x.id===P.stay))||baseSpot()||data.spots.find(x=>x.kind==='home')}
-const locTxt=(lbl,lat,lng)=>`${lbl} (${lat.toFixed(5)}, ${lng.toFixed(5)}, near ${areaFor(lat,lng)}; https://maps.google.com/?q=${lat.toFixed(5)},${lng.toFixed(5)})`;
+const locTxt=(lbl,lat,lng)=>`${lbl} (${lat.toFixed(5)}, ${lng.toFixed(5)}, ${km(HOME,{lat,lng})<25?`near ${areaFor(lat,lng)}; `:''}https://maps.google.com/?q=${lat.toFixed(5)},${lng.toFixed(5)})`;
 function claudeSheet(kind,keep){const sh=document.getElementById('poi')||(()=>{const d=document.createElement('div');d.id='poi';d.className='poi';document.body.append(d);return d})();
   if(!keep){state.csKind=kind;state.csFrom=state.csFrom||'here';state.csQ=''}
   sh.hidden=false;
@@ -1861,7 +1861,7 @@ function claudeSheet(kind,keep){const sh=document.getElementById('poi')||(()=>{c
   const opt=(id,ic,l,sub)=>`<button class="csopt ${f===id?'on':''}" onclick="csPick('${id}')"><span class="ic">${ic}</span><span class="grow"><b>${l}</b><span class="small">${sub}</span></span><span class="csradio" aria-hidden="true"></span></button>`;
   sh.innerHTML=`<div class="pcard"><div class="srow" style="padding-top:0"><b style="font-size:18px">✦ ${title}</b><button class="mini" onclick="document.getElementById('poi').hidden=true" aria-label="Close">×</button></div>
     <span class="lab" style="margin-top:4px">Where are you?</span>
-    ${opt('here','📍','Where I am now',h?`Near ${esc(areaFor(h.lat,h.lng))}${st&&st.lat!=null?` · ${(d=>d<1?Math.round(d*1000/50)*50+' m':d.toFixed(1)+' km')(km(h,st))} from ${esc(st.name)}`:''}`:state.csLoc==='no'?'Location is off for this app':'Finding you…')}
+    ${opt('here','📍','Where I am now',h?`${km(HOME,h)<25?'Near '+esc(areaFor(h.lat,h.lng))+(st&&st.lat!=null?' · ':''):''}${st&&st.lat!=null?`${(d=>d<1?Math.round(d*1000/50)*50+' m':d.toFixed(1)+' km')(km(h,st))} from ${esc(st.name)}`:''}`:state.csLoc==='no'?'Location is off for this app':'Finding you…')}
     ${st&&st.lat!=null?opt('stay','🏠',esc(st.name),'Where we’re staying'):''}
     ${opt('else','✏️','Somewhere else',f==='else'?'':'Type a place')}
     ${f==='else'?`<input class="field" id="csElse" style="margin-top:6px" placeholder="e.g. the port, Cala Blanca" value="${esc(state.csElse||'')}" oninput="state.csElse=this.value" autocomplete="off">`:''}
@@ -1869,7 +1869,8 @@ function claudeSheet(kind,keep){const sh=document.getElementById('poi')||(()=>{c
     <label class="lab" for="csQ">${apiMode()&&(state.cc||[]).length?'Reply or ask something else':'Your question or plan'}</label>
     <textarea class="field" id="csQ" rows="3" placeholder="e.g. Where’s good for paella near here? or Plan us a bike ride with lunch by the sea" oninput="state.csQ=this.value">${esc(state.csQ||'')}</textarea>
     ${apiMode()?ccButtonsHtml():`<a class="btn block" style="text-decoration:none;text-align:center;margin-top:12px" href="#" target="_blank" rel="noopener" onclick="return claudeGo('claude',this)">Ask in Claude</a>
-      <p class="small" style="margin:4px 0 0">Copies your question with where you are and the time, and opens the Claude app. Start a new chat, paste and send. It reads the trip and saves plans back through the Xàbia trip connector${state.mcpOK?'':` (<button class="link" onclick="document.getElementById('poi').hidden=true;push('settings');setTimeout(()=>document.getElementById('mcpCard')?.scrollIntoView({block:'center'}),120)">set it up</button>)`}.</p>
+      <a class="btn ghost block" style="text-decoration:none;text-align:center;margin-top:8px" href="#" target="_blank" rel="noopener" onclick="return claudeGo('web',this)">Use the browser instead</a>
+      <p class="small flush" style="margin:8px 0 0">Opens a new chat${claudeProj()?' in your Claude project':''} with your question filled in, so you just tap send. It’s copied too, in case the box is empty.${claudeProj()?'':` <button class="link" style="padding:0;font-size:12px" onclick="document.getElementById('poi').hidden=true;openClaude()">Add your project link</button> to open it there.`}${state.mcpOK?'':` Needs the Xàbia trip connector (<button class="link" style="padding:0;font-size:12px" onclick="document.getElementById('poi').hidden=true;push('settings');setTimeout(()=>document.getElementById('mcpCard')?.scrollIntoView({block:'center'}),120)">set it up</button>).`}</p>
 `}</div>`;
   if(apiMode()){const t=document.getElementById('ccLog');if(t)t.scrollTop=1e6}
   if(kind==='ask'&&!keep)setTimeout(()=>document.getElementById('csQ')?.focus(),60)}
@@ -1911,21 +1912,31 @@ async function ccAsk(){if(state.ccBusy)return;const q=(state.csQ||'').trim();if(
 function csPick(id){state.csFrom=id;claudeSheet(state.csKind,true);if(id==='else')setTimeout(()=>document.getElementById('csElse')?.focus(),60)}
 function claudeText(){const kind=state.csKind,st=stayFor(),h=state.here,w=state.csFrom,q=(state.csQ||'').trim();let from='',ctx='';
   if(w==='here'&&h&&Date.now()-(h.at||0)<6e5){from='from where I am right now: '+locTxt('my current location',h.lat,h.lng);ctx='I’m here right now: '+locTxt('my location',h.lat,h.lng)}
-  else if(w==='stay'&&st){from='from '+locTxt(st.name,st.lat,st.lng);ctx=`I’m at ${st.name} (${st.lat.toFixed(5)}, ${st.lng.toFixed(5)})`}
-  else if(w==='else'&&(state.csElse||'').trim()){from='from '+state.csElse.trim()+' in Xàbia';ctx=`I’m at ${state.csElse.trim()}, Xàbia`}
+  else if(w==='stay'&&st){from='from '+locTxt(st.name,st.lat,st.lng);ctx=`Work from ${st.name}, where we’re staying (${st.lat.toFixed(5)}, ${st.lng.toFixed(5)})`}
+  else if(w==='else'&&(state.csElse||'').trim()){from='from '+state.csElse.trim()+' in Xàbia';ctx=`Work from ${state.csElse.trim()}, Xàbia`}
+  const away=h&&Date.now()-(h.at||0)<6e5&&st&&st.lat!=null?km(h,st):0;
+  if(away>25)ctx=(ctx?ctx+'. ':'')+`We’re not in Xàbia right now (about ${Math.round(away)} km away)`;
+  if(tripDates())ctx=(ctx?ctx+'. ':'')+'Trip dates: '+tripDates();
   const now=new Date().toLocaleString('en-GB',{timeZone:TZ,weekday:'long',hour:'2-digit',minute:'2-digit'});
-  return `${q}\n\n(${ctx||'We’re in Xàbia'}. It’s ${now}.${wxForClaude()} Use the Xàbia trip connector: get_trip for our places and trip, get_weather if the weather matters. If I’m asking for a day out or a plan, save it with save_plan as a draft I can review; if it’s where to go or eat, answer and put the places on our map with save_picks; if it’s a quick question, just answer.)`;}
-// Open the Claude app itself (iPhone/Android): the claude:// link only opens the app, so the question is copied to paste.
-// If the app isn't installed, fall back to claude.ai in the browser.
-function openClaudeApp(fallback){let left=false;const h=()=>{if(document.visibilityState==='hidden')left=true};document.addEventListener('visibilitychange',h);
-  location.href='claude://';setTimeout(()=>{document.removeEventListener('visibilitychange',h);if(!left&&fallback)window.open(fallback,'_blank','noopener')},1600)}
+  return `${q}\n\n(${ctx?ctx+'. ':''}It’s ${now}.${wxForClaude()} Use the Xàbia trip connector: get_trip for our places and trip, get_weather if the weather matters. If I’m asking for a day out or a plan, save it with save_plan as a draft I can review; if it’s where to go or eat, answer and put the places on our map with save_picks; if it’s a quick question, just answer.)`;}
+// Open Claude with the question already in a new chat, inside our Claude project if its link is saved in Settings.
+// Claude never sends it by itself. The phone app may ignore the text and just open, so the question is copied too;
+// "Use the browser" opens claude.ai, which does fill it in. If the app isn't installed we fall back to that as well.
+const claudeProj=()=>((data.claudeUrl||'').match(/\/project\/([0-9a-f]{8}-[0-9a-f-]{27})/i)||[])[1]||'';
+const claudeQS=txt=>{const p=claudeProj();return 'claude.ai/new?'+(p?'project='+p+'&':'')+'q='+encodeURIComponent(txt)};
+function copyQuiet(txt){try{const r=navigator.clipboard&&navigator.clipboard.writeText(txt);r&&r.catch&&r.catch(()=>{})}catch(e){}}
+const goUrl=u=>{location.href=u};
+function openClaudeApp(txt){let left=false;const h=()=>{if(document.visibilityState==='hidden')left=true};document.addEventListener('visibilitychange',h);
+  goUrl('claude://'+claudeQS(txt));setTimeout(()=>{document.removeEventListener('visibilitychange',h);if(!left)window.open('https://'+claudeQS(txt),'_blank','noopener')},1600)}
+function sendClaude(txt){copyQuiet(txt);toast('Opening Claude. If the box is empty, paste: it’s copied');openClaudeApp(txt);return false}
 function claudeGo(how,a){const kind=state.csKind;
   if(kind==='ask'&&!(state.csQ||'').trim()){toast('Type your question first');document.getElementById('csQ')?.focus();return false}
   if(state.csFrom==='here'&&!(state.here&&Date.now()-(state.here.at||0)<6e5)&&state.csLoc==='busy'){toast('Still finding you… one second');return false}
   const txt=claudeText();
   try{const r=navigator.clipboard&&navigator.clipboard.writeText(txt);r&&r.catch&&r.catch(()=>{})}catch(e){}
   if(how==='new'&&a)a.href='https://claude.ai/code/new?repo=mgrumley91%2FXabia-eats&q='+encodeURIComponent(txt);
-  if(how==='claude'){document.getElementById('poi').hidden=true;state.csQ='';toast('Copied. In Claude, start a new chat, paste and send');openClaudeApp('https://claude.ai/new?q='+encodeURIComponent(txt));return false}
+  if(how==='claude'){document.getElementById('poi').hidden=true;state.csQ='';return sendClaude(txt)}
+  if(how==='web'&&a)a.href='https://'+claudeQS(txt);
   document.getElementById('poi').hidden=true;state.csQ='';
   toast(how==='chat'?'Copied. Paste it in Claude and send':'Opening Claude with it filled in. It’s copied too');return true}
 function planClaude(v){try{const r=navigator.clipboard&&navigator.clipboard.writeText(PLAN_ASK(v));r&&r.catch&&r.catch(()=>{})}catch(e){}toast('Request copied. Paste it in Claude')}
@@ -3533,7 +3544,7 @@ function screenOuting(id){
     <p class="small" style="margin-top:6px">Swipe a stop left to remove it.</p>
     <button class="btn block" style="margin-top:16px" onclick="${act?`go('today')`:`startOuting('${id}')`}">${act?'Trip in progress · show on Home':'Start trip'}</button>
     <a class="btn ghost block" style="text-decoration:none;text-align:center" href="${esc(routeUrl2(o))}" target="_blank" rel="noopener">Open route in Google Maps</a>
-    ${data.claudeUrl?`<a class="btn ghost block" style="text-decoration:none;text-align:center" href="${esc(data.claudeUrl)}" target="_blank" rel="noopener" data-q="${esc('About our saved trip “'+o.title+'”: ')}" onclick="igCopy(this);toast('Trip name copied. Paste it in Claude and say what to change')">✦ Change with Claude</a>`:''}
+    ${data.claudeUrl?`<a class="btn ghost block" style="text-decoration:none;text-align:center" href="${esc(data.claudeUrl)}" target="_blank" rel="noopener" data-q="${esc('About our saved trip “'+o.title+'”: ')}" onclick="return sendClaude(this.dataset.q)">✦ Change with Claude</a>`:''}
     <button class="link danger" style="display:block;margin:18px auto 0" onclick="delOuting('${id}')">${state.confirmDel==='o'+id?'Tap again to delete':'Delete this trip'}</button></div>`;
 }
 async function drawRoute(el,o,pins){
@@ -3635,7 +3646,7 @@ async function saveGemKey(v){v=String(v||'').replace(/\s/g,'');
   catch(e){toast('Couldn’t reach Google to check it. Saved anyway')}
   data.gemKey=v;save();toast('Key works. Snap a bill to try it');render(true)}
 function openClaude(){
-  if(!data.claudeUrl){state.stack=['settings'];render();setTimeout(()=>{const el=document.getElementById('claudeUrl');if(el){el.scrollIntoView({block:'center'});el.focus()}},80);toast('Paste the link to your Claude trip project once');return}
+  if(!claudeProj()){state.stack=['settings'];render();setTimeout(()=>{const el=document.getElementById('claudeUrl');if(el){el.scrollIntoView({block:'center'});el.focus()}},80);toast('Paste the link to your Claude trip project once');return}
   window.open(data.claudeUrl,'_blank','noopener');
 }
 function saveClaude(v){v=String(v||'').trim();const m=v.match(/https:\/\/claude\.ai\/\S*/);

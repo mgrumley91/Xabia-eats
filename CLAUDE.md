@@ -68,6 +68,7 @@ on conflict (trip, id) do update set data = excluded.data, kind = excluded.kind,
 ## Questions vs plans (✦ Ask Claude)
 
 There's one ✦ Ask Claude button in the app. It sends our question plus where we are, the time and the weather.
+The message says if we aren't in Xàbia yet; "Work from Unic apartments" means measure from there, not that we're there now.
 Work out what we want:
 - **A quick question** (where to eat, is X open, what's good near here): just answer in the chat. If you recommend
   places, you can also send them as Claude's picks (above).
