@@ -402,6 +402,7 @@ details.more>summary .small{flex:1;text-align:right;font-family:var(--body,inher
 .sec{display:flex;align-items:baseline;justify-content:space-between;margin-top:24px;margin-bottom:12px}
 .sec h2{font-size:23px}
 .sec span{color:var(--muted);font-size:13px}
+.nearh{display:flex;align-items:center;gap:10px;flex:1;min-height:44px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.nearh i{font-style:normal;font-size:16px;color:var(--muted);transition:transform .2s}.nearh[aria-expanded=true] i{transform:rotate(180deg)}
 .verline{display:block;width:100%;min-height:44px;margin:0 0 -14px;background:none;border:0;font:inherit;font-size:14px;color:var(--muted);text-align:center;cursor:pointer}.verline b{color:var(--accent);font-weight:600}
 .secbtn{width:100%;background:none;border:0;padding:6px 0;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer;align-items:center;margin-top:18px;margin-bottom:6px}
 .secbtn i{display:inline-block;font-style:normal;font-size:16px;margin-left:10px;transition:transform .2s;transform:rotate(180deg)}.secbtn[aria-expanded=false] i{transform:none}
@@ -566,7 +567,7 @@ select.field{appearance:auto}
 
 <script>
 /* ================= constants ================= */
-const APP_VERSION='v125';
+const APP_VERSION='v126';
 // Snapshot of the shared Wass Bill Splitter trip tally (the live tally stays in the splitter on claude.ai)
 const SPLITTER_URL='https://claude.ai/artifact/L9vj1BBATMKv7FidgMpGc1';
 const TRIP_SNAPSHOT={taken:'4 Nov, 04:15',meals:[
@@ -1040,17 +1041,15 @@ function candidates(cat){
 const CAT_SHORT={sport:'⛳ Sport',breakfast:'Coffee',bakery:'Bakery',lunch:'Lunch',seafood:'Paella',tapas:'Tapas',drinks:'Drinks',dessert:'Sweets',dinner:'Dinner'};
 function screenToday(){
   const w=when(), isNow=!state.when, today=madridNow().date, cat=catOf();
-  const hol=holidayOn(w.date);
-  if(data.key) discover(cat);
+  const hol=holidayOn(w.date), trip=!!activeOut(), open=trip||lsGet('xe.nearOpen',false)===true;
+  if(data.key&&open) discover(cat);
   locate();
   const dayLbl=w.date===today?'Today':pretty(w.date);
-  return `<div class="hmap">${data.key&&!data.closed?'<div id="recmap"></div>':data.closed?'<div class="nomap">The trip is closed, so the Google map is off.</div>':`<div class="nomap">${SB()?'Add your Google key in Settings to see the map.':'Join your trip below to see the map.'}</div>`}
-    <div class="hfloat">${claudePicks()&&!claudePicks().s.days?`<button class="askc" onclick="document.getElementById('clpicks')?.scrollIntoView({behavior:'smooth',block:'center'})"><span aria-hidden="true">✦</span> Claude’s picks · ${claudePicks().items.length}</button>`:!data.closed?`<button class="askc" onclick="claudeSheet('ask')" aria-label="Ask Claude about the trip"><span aria-hidden="true">✦</span> Ask Claude</button>`:'<span></span>'}<button class="sqbtn gear" onclick="push('settings')" aria-label="Settings">${I.sliders}</button></div></div>
-  <div class="sheetA"><div class="grab"></div><div class="pad">
-    <div class="sync" id="sync">${esc(state.sync)}</div>
-    ${data.closed?`<div class="note" style="margin:0 0 10px">This trip is closed: Google maps, photos, bill reading and Claude are switched off.</div>`:''}
-    ${wxBarHtml()}
-    <div class="shead"><h1>${activeOut()?'On your trip':'Near you'}</h1><button class="whenbtn" onclick="state.showWhen=!state.showWhen;render(true)">${dayLbl} ${fmt(w.min)} · ${data.radius||3} km${data.only4?'':' · all'} ▾</button></div>
+  // Near you sits under Your plan and starts folded; each phone remembers if it was opened. During a trip it stays on top, open.
+  // Folded, it's only hidden, so the map keeps its pins.
+  const near=`<div class="nearsec">
+    <div class="shead">${trip?'<h1>On your trip</h1>':`<button class="nearh" aria-expanded="${open}" onclick="lsSet('xe.nearOpen',${!open});state.showWhen=false;render(true)"><h1>Near you</h1><i aria-hidden="true">▾</i></button>`}${open?`<button class="whenbtn" onclick="state.showWhen=!state.showWhen;render(true)">${dayLbl} ${fmt(w.min)} · ${data.radius||3} km${data.only4?'':' · all'} ▾</button>`:''}</div>
+    <div ${open?'':'hidden'}>
     ${state.showWhen?`<div class="when"><div class="r">${I.clock}
      <select id="daySel" aria-label="Day" onchange="setWhen(this.value,null)">${dayOptions().map(d=>`<option value="${d}" ${d===w.date?'selected':''}>${d===today?'Today':pretty(d)}</option>`).join('')}</select>
      <span class="t" id="tm">${fmt(w.min)}</span>
@@ -1064,6 +1063,14 @@ function screenToday(){
     <div class="chipsA"><span class="rowlbl">Eat</span>${CATS.filter(c=>!c.subs&&(!catHidden(c.k)||c.k===(cat.parent||cat.k))).map(c=>`<button class="${c.k===(cat.parent||cat.k)?'on':''}" onclick="state.cat='${c.k}';state.sub=null;state.showMore=false;state.showClosed=false;render(true)">${(data.catNames||{})[c.k]?esc(c.label):CAT_SHORT[c.k]||c.label}</button>`).join('')}</div>
     ${(()=>{const pc=CATS.find(c=>c.subs);if(!pc)return '';const on=(cat.parent||cat.k)===pc.k;const subs=pc.subs.filter(sb=>!catHidden(sb.k)||(on&&state.sub===sb.k));if(!subs.length)return '';
       return `<div class="dorow"><span class="rowlbl">Do</span>${[...(subs.length>1?[{k:'',label:'Any sport'}]:[]),...subs].map(sb=>`<button class="${on&&(state.sub||'')===sb.k?'on':''}" onclick="state.cat='${pc.k}';state.sub='${sb.k}'||null;state.showMore=false;state.showClosed=false;render(true)">${sb.label}</button>`).join('')}</div>`})()}
+    <div id="discnote" class="small" style="text-align:center;margin-top:8px"></div>
+    <div id="list"></div></div></div>`;
+  return `<div class="hmap">${data.key&&!data.closed?'<div id="recmap"></div>':data.closed?'<div class="nomap">The trip is closed, so the Google map is off.</div>':`<div class="nomap">${SB()?'Add your Google key in Settings to see the map.':'Join your trip below to see the map.'}</div>`}
+    <div class="hfloat">${claudePicks()&&!claudePicks().s.days?`<button class="askc" onclick="document.getElementById('clpicks')?.scrollIntoView({behavior:'smooth',block:'center'})"><span aria-hidden="true">✦</span> Claude’s picks · ${claudePicks().items.length}</button>`:!data.closed?`<button class="askc" onclick="claudeSheet('ask')" aria-label="Ask Claude about the trip"><span aria-hidden="true">✦</span> Ask Claude</button>`:'<span></span>'}<button class="sqbtn gear" onclick="push('settings')" aria-label="Settings">${I.sliders}</button></div></div>
+  <div class="sheetA"><div class="grab"></div><div class="pad">
+    <div class="sync" id="sync">${esc(state.sync)}</div>
+    ${data.closed?`<div class="note" style="margin:0 0 10px">This trip is closed: Google maps, photos, bill reading and Claude are switched off.</div>`:''}
+    ${wxBarHtml()}
     ${!data.key&&!SB()?`<div class="note"><b>Joining a friend’s trip?</b> Open the trip link they sent you, or paste it here. It brings in the map, places and bills, no setup needed.
       <form class="frow" onsubmit="event.preventDefault();pasteTrip(this.t.value)"><input class="field" name="t" id="homeTrip" placeholder="Paste trip link" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn">Join</button></form>
       <p class="small" style="margin-top:8px">Your friend gets it in ⚙ → Sync &amp; sharing → Send trip link. Starting your own trip instead? <button class="link" onclick="push('settings')">Add a Google key</button></p></div>`:''}
@@ -1074,9 +1081,7 @@ function screenToday(){
       <button class="link" style="margin-top:6px" onclick="skipRate('${a.v.id}')">Not now</button></div>`})()}
     ${state.betterTrip?`<div class="note warn" style="margin-top:12px"><b>This phone is on an old, empty trip.</b> Your trip with ${state.betterTrip.visits} visit${state.betterTrip.visits===1?'':'s'} and ${state.betterTrip.rated} rated place${state.betterTrip.rated===1?'':'s'} is saved separately. <button class="btn block" style="margin-top:8px" onclick="switchTrip('${state.betterTrip.trip}')">Switch to my trip</button></div>`:''}
     ${claudeCardHtml()}
-    <div id="discnote" class="small" style="text-align:center;margin-top:8px"></div>
-    <div id="list"></div>
-    ${homePlanHtml()}
+    ${trip?near+homePlanHtml():homePlanHtml()+near}
   </div></div>`;
 }
 function renderDiscNote(){const el=document.getElementById('discnote');if(el)el.textContent=state.discBusy?`Looking on Google for top-rated ${catOf().label.toLowerCase()}…`:''}
