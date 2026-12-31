@@ -402,6 +402,7 @@ details.more>summary .small{flex:1;text-align:right;font-family:var(--body,inher
 .sec{display:flex;align-items:baseline;justify-content:space-between;margin-top:24px;margin-bottom:12px}
 .sec h2{font-size:23px}
 .sec span{color:var(--muted);font-size:13px}
+.verline{display:block;width:100%;min-height:44px;margin:0 0 -14px;background:none;border:0;font:inherit;font-size:14px;color:var(--muted);text-align:center;cursor:pointer}.verline b{color:var(--accent);font-weight:600}
 .secbtn{width:100%;background:none;border:0;padding:6px 0;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer;align-items:center;margin-top:18px;margin-bottom:6px}
 .secbtn i{display:inline-block;font-style:normal;font-size:16px;margin-left:10px;transition:transform .2s;transform:rotate(180deg)}.secbtn[aria-expanded=false] i{transform:none}
 
@@ -565,7 +566,7 @@ select.field{appearance:auto}
 
 <script>
 /* ================= constants ================= */
-const APP_VERSION='v124';
+const APP_VERSION='v125';
 // Snapshot of the shared Wass Bill Splitter trip tally (the live tally stays in the splitter on claude.ai)
 const SPLITTER_URL='https://claude.ai/artifact/L9vj1BBATMKv7FidgMpGc1';
 const TRIP_SNAPSHOT={taken:'4 Nov, 04:15',meals:[
@@ -3798,11 +3799,12 @@ function screenSettings(){
   const billOK=SB()?state.srvKey:!!data.gemKey;
   return `${subbar('Settings','pop()')}
   <div class="pad">
+  <button class="verline" onclick="checkUpdate(true)">Version ${APP_VERSION.slice(1)} · <b>Check for update</b></button>
   ${sec('Trip')}
-  <div class="pcard" style="cursor:pointer" onclick="push('trip')"><div class="srow" style="padding:0"><span><b>${esc(tripDates()||'Xàbia')}</b><br><span class="small">${esc(PT().map(p=>p.name).join(', '))} · ${nPeople()} people${(data.diet||[]).length?' · '+esc(data.diet.join(', ')):''}</span></span><span class="small">Edit ›</span></div>
-    <p class="small" style="margin-top:8px">Dates, who’s coming and where they stay, dietary needs, bank details and the exchange rate.</p></div>
+  <div class="pcard" style="cursor:pointer" onclick="push('trip')"><div class="srow" style="padding:0"><span><b>${esc(tripDates()||'Xàbia')}</b><br><span class="small flush">${esc(PT().map(p=>p.name).join(', '))} · ${nPeople()} people${(data.diet||[]).length?' · '+esc(data.diet.join(', ')):''}</span></span><span class="small">Edit ›</span></div>
+    <p class="small flush" style="margin-top:8px">Dates, who’s coming and where they stay, dietary needs, bank details and the exchange rate.</p></div>
   ${ME()==='us'?`${sec('House hunting')}
-  <div class="pcard"><div class="srow" style="padding:0"><label for="hhT">Show homes we’re looking at<br><span class="small">Swaps Trips for Homes in Saved and adds Homes to the map. This phone only.</span></label><input type="checkbox" id="hhT" ${data.houseHunt===true?'checked':''} onchange="data.houseHunt=this.checked;save();render(true)"></div></div>`:''}
+  <div class="pcard"><div class="srow" style="padding:0"><label for="hhT">Show homes we’re looking at<br><span class="small flush">Swaps Trips for Homes in Saved and adds Homes to the map. This phone only.</span></label><input type="checkbox" id="hhT" ${data.houseHunt===true?'checked':''} onchange="data.houseHunt=this.checked;save();render(true)"></div></div>`:''}
   ${sec('Sharing')}
   <div class="pcard">
     <div class="srow" style="padding-top:0"><span>${SB()?`Everything syncs with ${esc(others)}`:'Only on this phone'}</span><span class="ks ${SB()?'ok':'none'}">${SB()?'On':'Off'}</span></div>
@@ -3961,16 +3963,16 @@ function render(keepScroll){applyCats();
   renderTabs();
 }
 // Check for a newer version each time the app opens, and offer a one-tap update (nothing is reset)
-async function checkUpdate(){
+async function checkUpdate(tell){ // tell: say so when there's nothing new (Settings button)
   try{
-    const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
-    const m=(await r.text()).match(/const APP_VERSION='(v\d+)'/); if(!m||m[1]===APP_VERSION) return;
-    if(+m[1].slice(1)<=+APP_VERSION.slice(1)) return;
+    const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('offline');
+    const m=(await r.text()).match(/const APP_VERSION='(v\d+)'/); if(!m) throw new Error('no version');
+    if(+m[1].slice(1)<=+APP_VERSION.slice(1)){if(tell===true)toast('You’re on the latest version');return}
     let bar=document.getElementById('upd'); if(!bar){bar=document.createElement('div');bar.id='upd';bar.className='upd';document.body.append(bar)}
     bar.innerHTML=`<span>A new version (${m[1]}) is ready.</span><button class="btn" onclick="location.replace(location.pathname+'?v=${m[1]}')">Update</button>`;
-  }catch(e){}
+  }catch(e){if(tell===true)toast('Couldn’t check. Try again when you’re online')}
 }
-setTimeout(checkUpdate,1500);
+setTimeout(()=>checkUpdate(),1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 render();
 if(data.key) gmaps().then(()=>{renderSoft();syncAll()}).catch(()=>{});
