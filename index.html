@@ -402,6 +402,8 @@ details.more>summary .small{flex:1;text-align:right;font-family:var(--body,inher
 .sec{display:flex;align-items:baseline;justify-content:space-between;margin-top:24px;margin-bottom:12px}
 .sec h2{font-size:23px}
 .sec span{color:var(--muted);font-size:13px}
+.secbtn{width:100%;background:none;border:0;padding:6px 0;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer;align-items:center;margin-top:18px;margin-bottom:6px}
+.secbtn i{display:inline-block;font-style:normal;font-size:16px;margin-left:10px;transition:transform .2s;transform:rotate(180deg)}.secbtn[aria-expanded=false] i{transform:none}
 
 /* big photo cards in a horizontal rail */
 .rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px max(18px,env(safe-area-inset-right)) 10px max(18px,env(safe-area-inset-left));scroll-padding:0 18px;scrollbar-width:none}
@@ -563,7 +565,7 @@ select.field{appearance:auto}
 
 <script>
 /* ================= constants ================= */
-const APP_VERSION='v123';
+const APP_VERSION='v124';
 // Snapshot of the shared Wass Bill Splitter trip tally (the live tally stays in the splitter on claude.ai)
 const SPLITTER_URL='https://claude.ai/artifact/L9vj1BBATMKv7FidgMpGc1';
 const TRIP_SNAPSHOT={taken:'4 Nov, 04:15',meals:[
@@ -1187,11 +1189,14 @@ const inGroup=(p,k)=>k==='been'?beenTo(p):k==='want'?wantTo(p):k==='rec'?!beenTo
 const lastVisit=id=>(data.visits||[]).filter(v=>v.placeId===id).reduce((a,v)=>Math.max(a,v.at),0);
 const beenTo=p=>rated(p)||!!lastVisit(p.id);
 const wantTo=p=>!beenTo(p)&&(data.plan.includes(p.id)||inToday(p.id)||p.fav);
+// Been / Want to go / Recommended fold away; each phone remembers which are shut
+function toggleGrp(t){const s=lsGet('xe.grpShut',[]);lsSet('xe.grpShut',s.includes(t)?s.filter(x=>x!==t):[...s,t]);render(true)}
 function savedGroups(list){
   const been=list.filter(beenTo).sort((a,b)=>(ourRank(b)-ourRank(a))||(lastVisit(b.id)-lastVisit(a.id)));
   const want=list.filter(wantTo).sort((a,b)=>((inToday(b.id)?2:0)+(data.plan.includes(b.id)?1:0))-((inToday(a.id)?2:0)+(data.plan.includes(a.id)?1:0))||(score(b)-score(a)));
   const rec=list.filter(p=>!beenTo(p)&&!wantTo(p)).sort((a,b)=>score(b)-score(a));
-  const grp=(t,sub,arr,empty)=>`${sec(t,`${arr.length}`)}${sub?`<p class="small" style="margin:-6px 0 8px">${sub}</p>`:''}<div class="list">${arr.map(row).join('')||`<div class="empty">${empty}</div>`}</div>`;
+  const shut=lsGet('xe.grpShut',[]);
+  const grp=(t,sub,arr,empty)=>{const c=shut.includes(t);return `<button class="sec secbtn" aria-expanded="${!c}" onclick="toggleGrp('${t}')"><h2>${t}</h2><span>${arr.length}<i aria-hidden="true">▾</i></span></button>${c?'':`${sub?`<p class="small" style="margin:-6px 0 8px">${sub}</p>`:''}<div class="list">${arr.map(row).join('')||`<div class="empty">${empty}</div>`}</div>`}`};
   return grp('Been','Places you’ve logged, added a bill for or rated',been,'Nowhere yet. Tap “We went here” on a place after you go.')
     +grp('Want to go','On your plan or ♥ favourites you haven’t tried yet',want,'Tap the bookmark or ♥ on a place to add it here.')
     +grp('Recommended','Everything else, best first',rec,'You’ve covered everything!');
@@ -1200,12 +1205,13 @@ function screenSaved(){
   const q=state.q.toLowerCase();
   const nf=data.places.filter(p=>p.fav).length;
   const list=data.places.filter(p=>(!state.favOnly||p.fav)&&(!q||[p.name,p.area,p.type,p.tags.join(' '),(p.menu||[]).join(' '),p.note].join(' ').toLowerCase().includes(q))).sort((a,b)=>(!!b.fav-!!a.fav)||(ourRank(b)-ourRank(a))||a.name.localeCompare(b.name));
-  if(state.savedView==='trips')state.savedView='places';
-  const sv=state.savedView||'places';
-  const nh=HOMES().length, sh=showHomes(); if(!sh&&sv==='homes')state.savedView='places';
-  const seg=!sh?'':`<div class="seg2" style="margin:0 0 14px"><button class="${sv==='places'?'on':''}" onclick="state.savedView='places';render(true)">Places · ${data.places.length}</button>${sh?`<button class="${sv==='homes'?'on':''}" onclick="state.savedView='homes';render(true)">Homes${nh?' · '+nh:''}</button>`:''}</div>`;
-  if(sv==='homes'&&sh) return topbar('Places')+`<div class="pad">${seg}${savedHomesHtml()}</div>`;
-  return topbar('Places')+`<div class="pad">${seg}
+  // second tab: Trips on holiday, Homes when House hunting is on in Settings
+  const sh=showHomes(), alt=sh?'homes':'trips', nh=HOMES().length, nO=OUT().length;
+  const sv=(state.savedView||'places')==='places'?'places':(state.savedView=alt);
+  const seg=`<div class="seg2" style="margin:0 0 14px"><button class="${sv==='places'?'on':''}" onclick="state.savedView='places';render(true)">Places · ${data.places.length}</button><button class="${sv===alt?'on':''}" onclick="state.savedView='${alt}';render(true)">${sh?`Homes${nh?' · '+nh:''}`:`Trips${nO?' · '+nO:''}`}</button></div>`;
+  if(sv==='homes') return topbar('Saved')+`<div class="pad">${seg}${savedHomesHtml()}</div>`;
+  if(sv==='trips') return topbar('Saved')+`<div class="pad">${seg}${tripListHtml()}</div>`;
+  return topbar('Saved')+`<div class="pad">${seg}
    <p class="lead">${data.places.length} places in Xàbia</p>
    <label class="search" style="cursor:text">${I.search}<input id="savedQ" placeholder="Search name, dish, area…" value="${esc(state.q)}" oninput="state.q=this.value;render(true)"></label>
    <button class="btn block" onclick="state.addResults=null;state.addMsg='';state.lastQ='';push('add')">${I.plus} Add a place</button>
@@ -1532,8 +1538,9 @@ async function drawMap(){
 /* ---------- HOMES (property search) + CLIMATE RISK ---------- */
 const HOMES=()=>data.homes||(data.homes=[]);
 const homeById=id=>HOMES().find(h=>h.id===id);
-// Property search is only shown on the Cochranes' phones (Settings → Trip → This is my phone)
-const showHomes=()=>ME()==='us';
+// Property search only shows on the Cochranes' phones (Settings → Trip → This is my phone), and only with
+// House hunting on in Settings. The switch is per phone (not synced) and off by default.
+const showHomes=()=>ME()==='us'&&data.houseHunt===true;
 const HSTAT={look:'Considering',view:'Viewed',short:'Shortlist',no:'Ruled out'};
 const HKIND=['Apartment','Villa','Townhouse','Plot'];
 const ICV='https://carto.icv.gva.es/arcgis/rest/services/';
@@ -1927,13 +1934,14 @@ function homePlanHtml(){
       ${stops.length?stops.map((p,i)=>{const st=status(p),d=done.includes(p.id);return `<span class="hpstop ${d?'done':''}"><i>${d?'✓':i+1}</i><span>${esc(p.name)}</span><em class="s-${st.s}">${esc(st.txt)}</em></span>`}).join('')+(tIds.length>4?`<span class="small">+${tIds.length-4} more</span>`:'')
         :`<span class="small">Nothing planned for today yet. Add stops from any place, or ask Claude above.</span>`}</button>
   </div>`}
+const tripListHtml=()=>`${draftCardHtml()}${OUT().length?savedTripsHtml().replace(/<div class="sec">[\s\S]*?<\/div>/,''):`<div class="empty">No saved trips yet. When Claude plans a day out, tap <b>Save for later</b> and it appears here.</div>`}`;
 function screenPlan(){
   const v=planView(), ids=PLIST(v), done=PDONE(v), plan=ids.map(byId).filter(Boolean), nT=TPr().ids.filter(byId).length, nP=data.plan.filter(byId).length;
   const extra=v==='today'?data.plan.filter(id=>!ids.includes(id)).map(byId).filter(Boolean):[];
   const head=state.stack.at(-1)==='plan'?subbar('Plan','pop()'):topbar('Plan');
   const nO=OUT().length;
   const tabs=`<div class="seg3" style="margin:0 0 12px"><button class="${v==='today'?'on':''}" onclick="state.planView='today';render(true)">Today${nT?' · '+nT:''}</button><button class="${v==='trip'?'on':''}" onclick="state.planView='trip';render(true)">Whole trip${nP?' · '+nP:''}</button><button class="${v==='trips'?'on':''}" onclick="state.planView='trips';render(true)">Day trips${nO?' · '+nO:''}</button></div>`;
-  if(v==='trips') return head+`<div class="pad">${tabs}${draftCardHtml()}${nO?savedTripsHtml().replace(/<div class="sec">[\s\S]*?<\/div>/,''):`<div class="empty">No saved trips yet. When Claude plans a day out, tap <b>Save for later</b> and it appears here.</div>`}</div>`;
+  if(v==='trips') return head+`<div class="pad">${tabs}${tripListHtml()}</div>`;
   return head+`<div class="pad">
    ${tabs}
    ${draftCardHtml()}
@@ -3424,7 +3432,7 @@ function outingFromSuggest(s){
 function saveTripFromPicks(start){
   const cp=claudePicks(); if(!cp) return; const o=outingFromSuggest(cp.s); OUT().push(o);
   lsSet('xe.sugDone',+cp.s.at); save();
-  if(start) startOuting(o.id); else {toast('Saved. Find it in Plan → Day trips');render(true)}
+  if(start) startOuting(o.id); else {toast('Saved. Find it in Saved → Trips');render(true)}
 }
 const stopsWithPos=o=>o.stops.filter(x=>x.lat!=null&&x.lng!=null);
 // Real roads and paths from OpenStreetMap's routing service (free, no key); saved with the trip
@@ -3793,6 +3801,8 @@ function screenSettings(){
   ${sec('Trip')}
   <div class="pcard" style="cursor:pointer" onclick="push('trip')"><div class="srow" style="padding:0"><span><b>${esc(tripDates()||'Xàbia')}</b><br><span class="small">${esc(PT().map(p=>p.name).join(', '))} · ${nPeople()} people${(data.diet||[]).length?' · '+esc(data.diet.join(', ')):''}</span></span><span class="small">Edit ›</span></div>
     <p class="small" style="margin-top:8px">Dates, who’s coming and where they stay, dietary needs, bank details and the exchange rate.</p></div>
+  ${ME()==='us'?`${sec('House hunting')}
+  <div class="pcard"><div class="srow" style="padding:0"><label for="hhT">Show homes we’re looking at<br><span class="small">Swaps Trips for Homes in Saved and adds Homes to the map. This phone only.</span></label><input type="checkbox" id="hhT" ${data.houseHunt===true?'checked':''} onchange="data.houseHunt=this.checked;save();render(true)"></div></div>`:''}
   ${sec('Sharing')}
   <div class="pcard">
     <div class="srow" style="padding-top:0"><span>${SB()?`Everything syncs with ${esc(others)}`:'Only on this phone'}</span><span class="ks ${SB()?'ok':'none'}">${SB()?'On':'Off'}</span></div>
@@ -3898,7 +3908,7 @@ function push(s){state.confirmDel=null;state.stack.push(s);render()}
 function pop(){state.confirmDel=null;state.stack.pop();render()}
 function openDetail(id){push('detail:'+id)}
 
-const TABS=[['today','Home',I.home],['saved','Places',I.heart],['map','Map',I.map],['bills','Bills',I.receipt]];
+const TABS=[['today','Home',I.home],['saved','Saved',I.heart],['map','Map',I.map],['bills','Bills',I.receipt]];
 function renderTabs(){
   const top=state.stack.at(-1), hide=top&&top.startsWith('detail:');
   document.getElementById('phone').classList.toggle('detail',!!hide);

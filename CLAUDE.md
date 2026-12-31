@@ -184,6 +184,9 @@ Then tell us which places you added and which you couldn't find.
 
 ## Homes we're looking at (property search)
 
+Hidden in the app unless Settings → House hunting is on (per phone, `data.houseHunt`, off by default). When it's off,
+the Saved tab shows Trips instead of Homes and home pins are left off the map.
+
 `data->'d'->'homes'`: apartments and villas we're considering buying. Each has `id`, `name`, `kind`
 (Apartment / Villa / Townhouse / Plot), `status` (look = considering, view = viewed, short = shortlist, no = ruled out),
 `price` (euros), `beds`, `url` (the listing), `note`, `lat`, `lng`, and `risk` once the app has checked the
