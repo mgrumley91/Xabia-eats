@@ -563,7 +563,7 @@ select.field{appearance:auto}
 
 <script>
 /* ================= constants ================= */
-const APP_VERSION='v122';
+const APP_VERSION='v123';
 // Snapshot of the shared Wass Bill Splitter trip tally (the live tally stays in the splitter on claude.ai)
 const SPLITTER_URL='https://claude.ai/artifact/L9vj1BBATMKv7FidgMpGc1';
 const TRIP_SNAPSHOT={taken:'4 Nov, 04:15',meals:[
@@ -2344,11 +2344,14 @@ function mergeApp(local,remote){
   if(!remote.key&&local.key) out.key=local.key;
   return out;
 }
+// Once per phone: drop a "closed" left over from before v123 that the server had already reopened, and store open trips as false
+function healClosed(){if((data.v||0)>=6)return;data.v=6;const b=loadBase();if(!data.closed||(b&&!b.closed)){data.closed=false;appDirty=true}save({remote:true})}
+healClosed();
 async function pushApp(){
   if(!SB()) return;
   const rows=await sbFetch(`splitter?${tripQ()}&id=eq.app&select=data`), remote=rows&&rows[0]&&rows[0].data;
   let d=pickApp();
-  if(remote&&remote.d){d=mergeApp(d,remote.d);APP_KEYS.forEach(k=>{if(d[k]!==undefined&&!(k==='key'&&!d[k]))data[k]=d[k]})}
+  if(remote&&remote.d){d=mergeApp(d,remote.d);APP_KEYS.forEach(k=>{if(d[k]!==undefined&&!(k==='key'&&!d[k]))data[k]=d[k]});if(d.closed===undefined)d.closed=data.closed=false}
   if(!d.key) delete d.key;
   const upd=Math.max(Date.now(),(remote&&remote.updated||0)+1);
   await sbUpsert([sbRow('app','app',{updated:upd,d})]); appDirty=false;
@@ -2356,7 +2359,7 @@ async function pushApp(){
 }
 function applyApp(remote){
   const hadKey=data.key, local=pickApp(), m=mergeApp(local,remote.d);
-  APP_KEYS.forEach(k=>{if(m[k]!==undefined&&!(k==='key'&&!m[k]))data[k]=m[k]});
+  APP_KEYS.forEach(k=>{if(m[k]!==undefined&&!(k==='key'&&!m[k]))data[k]=m[k]});if(m.closed===undefined)data.closed=false;
   state.takeRemote=false; data.appUpdated=remote.updated; save({remote:true}); saveBase(remote.d);
   const mine=pickApp(),theirs={...remote.d};delete mine.key;delete theirs.key;
   if(J(mine)!==J(theirs)) queueAppPush();   // this phone had changes the server didn't: send the merged copy
@@ -3761,7 +3764,7 @@ function startNewTrip(){if(!state.confirmNewTrip){state.confirmNewTrip=true;rend
   const name=(tripDates()||new Date(Math.min(...(B.meals.length?B.meals.map(m=>m.at):[Date.now()]))).toLocaleDateString('en-GB',{month:'long',year:'numeric'}))+' · Xàbia';
   (data.pastTrips=data.pastTrips||[]).push({id:uid(),at:Date.now(),name,trip:{...data.trip},parties:JSON.parse(JSON.stringify(PT())),meals:B.meals.map(strip),outings:JSON.parse(JSON.stringify(data.outings||[])),plan:[...(data.plan||[])],dayPlans:JSON.parse(JSON.stringify(data.dayPlans||{}))});
   B.deleted.push(...B.meals.map(m=>m.id));B.meals=[];clearClaims();B.bill=blankBill(B.bill.cur,B.bill.mode);B.bill.updated=Date.now();B.dirtyBill=true;B.dirtyMeals=true;
-  data.plan=[];data.done=[];data.dayPlans={};data.outings=[];data.activeOuting=null;data.trip={from:'',to:''};delete data.closed;gPromise=null;
+  data.plan=[];data.done=[];data.dayPlans={};data.outings=[];data.activeOuting=null;data.trip={from:'',to:''};data.closed=false;gPromise=null;
   B.suggest=null;try{localStorage.removeItem('xe.suggest')}catch(e){}if(SB())sbDelete('suggest').catch(()=>{});state.draftO=null;state.cc=[];
   save();saveMeals();toast('New trip started. The last one is under Previous trips');state.stack=['settings','trip'];render()}
 function screenPast(id){const t=(data.pastTrips||[]).find(x=>x.id===id);if(!t)return subbar('Previous trip','pop()')+'<div class="pad"><p>Not found.</p></div>';
@@ -3778,7 +3781,7 @@ function screenPast(id){const t=(data.pastTrips||[]).find(x=>x.id===id);if(!t)re
     <p class="small" style="margin-top:14px">Where you went and how you rated it stays with your places.</p></div>`}
 function closeTrip(){if(!state.confirmClose){state.confirmClose=true;render(true);setTimeout(()=>{state.confirmClose=false},6000);return}
   state.confirmClose=false;data.closed=Date.now();save();toast('Trip closed. Google and Claude are off');render(true)}
-function reopenTrip(){delete data.closed;save();gPromise=null;toast('Trip reopened');render(true)}
+function reopenTrip(){data.closed=false; /* false, not deleted: other phones ignore a missing value and would close it again */save();gPromise=null;toast('Trip reopened');render(true)}
 function screenSettings(){
   const kTxt={ok:['ok','Connected'],bad:['bad','Not accepted'],loading:['none','Checking…'],none:['none','Not set']}[state.keyStatus]||['none',''];
   const {from,to}=data.trip, P=PT();
